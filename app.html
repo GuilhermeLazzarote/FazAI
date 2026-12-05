@@ -497,6 +497,7 @@ a{color:var(--or);text-decoration:none}
   gtag('config', 'G-5FPK52215X');
 </script>
 <style>#liq-result .pjc-section{display:none !important;}</style>
+<script src="fazai_auth.js"></script>
 </head>
 <body>
 
@@ -1884,7 +1885,7 @@ async function claudeAPI(messages, maxTokens=8000, model='claude-sonnet-5') {
   }
   const res = await fetch('/api/claude', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers:(window.fazaiAuthHeaders?fazaiAuthHeaders():{'Content-Type':'application/json'}),
     body:JSON.stringify({model:model,max_tokens:maxTokens,messages:msgs}) // modelo dinâmico (claude-sonnet-4-20250514 foi aposentado)
   });
   const data = await res.json();

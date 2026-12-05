@@ -59,6 +59,7 @@
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
 </style>
 <script src="fazai_parser_ponto.js"></script>
+<script src="fazai_auth.js"></script>
 </head>
 <body>
 <header>
@@ -361,7 +362,7 @@ async function chamarIA(texto, b64){
   let res, ultimoErro;
   for(let tent=1; tent<=3; tent++){
     try{
-      res=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},
+      res=await fetch('/api/claude',{method:'POST',headers:(window.fazaiAuthHeaders?fazaiAuthHeaders():{'Content-Type':'application/json'}),
         body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:16000,messages:[{role:'user',content}]})});
       break; // sucesso na conexão
     }catch(e){

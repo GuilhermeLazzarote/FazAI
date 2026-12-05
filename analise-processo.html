@@ -104,6 +104,7 @@
 .seg-btn{background:#eef1f6;color:var(--navy);transition:all .15s}
 .seg-btn.on{background:var(--navy,#1B365D);color:#fff}
 </style>
+<script src="fazai_auth.js"></script>
 </head>
 <body>
 <header>
@@ -320,7 +321,7 @@ async function analisar(){
     for(let tent=1; tent<=3; tent++){
       try{
         res=await fetch('/api/claude',{
-          method:'POST',headers:{'Content-Type':'application/json'},
+          method:'POST',headers:(window.fazaiAuthHeaders?fazaiAuthHeaders():{'Content-Type':'application/json'}),
           body:JSON.stringify({model:'claude-sonnet-5',max_tokens:20000,messages:[{role:'user',content}]})
         });
         data=await res.json();

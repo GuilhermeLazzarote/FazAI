@@ -308,7 +308,7 @@ async function gerarImpugnacao(){
     let res=null, data=null, ultimoErro='';
     for(let tent=1; tent<=3; tent++){
       try{
-        res=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},
+        res=await fetch('/api/claude',{method:'POST',headers:(window.fazaiAuthHeaders?fazaiAuthHeaders():{'Content-Type':'application/json'}),
           body:JSON.stringify({model:'claude-sonnet-5',max_tokens:16000,messages:[{role:'user',content:partes}]})});
         data=await res.json();
         const sobrecarga = res.status===529 || res.status===503 || /overload|rate limit|capacity/i.test(String(data&&data.error||''));

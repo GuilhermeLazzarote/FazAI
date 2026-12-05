@@ -1049,6 +1049,7 @@ window.FazAIPJC={
   .counter b{color:var(--navy)}
   pre{background:#1e1e2e;color:#d4d4e8;padding:16px;border-radius:8px;overflow:auto;font-size:12px;line-height:1.5}
 </style>
+<script src="fazai_auth.js"></script>
 </head>
 <body>
 <header>
@@ -2453,7 +2454,7 @@ async function chamar(content, maxTokens, ms){
   let res;
   try{
     res=await fetch('/api/claude',{
-      method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,
+      method:'POST',headers:(window.fazaiAuthHeaders?fazaiAuthHeaders():{'Content-Type':'application/json'}),signal:ctrl.signal,
       body:JSON.stringify({model:MODEL,max_tokens:maxTokens||8000,messages:[{role:'user',content}]})
     });
   }catch(e){
