@@ -145,6 +145,73 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
 .saida{padding:22px 0 18px;font-size:15px;color:var(--apoio-escuro)}
 .saida b{display:block;font:700 22px/1.2 var(--display);color:#fff;margin-bottom:6px}
 
+/* faixa de fatos */
+.faixa{background:var(--tinta);color:#fff}
+.faixa .caixa{display:grid;grid-template-columns:repeat(4,1fr)}
+.fato{padding:30px 24px 30px 0}
+.fato + .fato{padding-left:24px;border-left:1px solid var(--tinta-linha)}
+.fato strong{display:block;font:800 clamp(30px,3.2vw,42px)/1 var(--display);letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.fato span{display:block;margin-top:8px;font-size:15px;line-height:1.4;color:var(--apoio-escuro)}
+
+/* memória de cálculo que abre */
+.memoria{background:var(--folha);border:1px solid var(--linha);border-radius:14px;overflow:hidden;box-shadow:0 24px 48px -36px rgba(22,33,62,.35)}
+.memoria .topo-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;padding:18px 24px;background:var(--tinta);color:#fff}
+.memoria .topo-m b{font:700 18px/1.3 var(--display)}
+.memoria .topo-m span{font-size:14px;color:var(--apoio-escuro)}
+.memoria table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.memoria th,.memoria td{padding:14px 24px;text-align:right;white-space:nowrap}
+.memoria th:first-child,.memoria td:first-child{text-align:left;white-space:normal}
+.memoria thead th{font-size:13.5px;font-weight:500;color:var(--apoio);border-bottom:1px solid var(--linha)}
+.memoria tbody.verba > tr.linha td{border-bottom:1px solid var(--linha);font-weight:500}
+.memoria tbody.verba > tr.linha td:last-child{font-weight:600}
+.abre{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;font-weight:600}
+.abre::before{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--laranja);border-bottom:2px solid var(--laranja);transform:rotate(-45deg);transition:transform .18s}
+.abre[aria-expanded=true]::before{transform:rotate(45deg)}
+.abre:focus-visible{outline:3px solid var(--laranja);outline-offset:4px;border-radius:4px}
+.memoria tr.linha:hover td{background:#F7F9FB}
+.memoria tr.det > td{padding:0;background:#F7F9FB;border-bottom:1px solid var(--linha)}
+.det .dentro{padding:6px 24px 20px 45px;overflow-x:auto}
+.det .formula{font-size:14px;color:var(--apoio);padding:10px 0 6px;white-space:normal;text-align:left}
+.det table{font-size:14px;min-width:560px}
+.det th,.det td{padding:7px 0 7px 18px;border-bottom:1px solid #E6EAF0}
+.det th:first-child,.det td:first-child{padding-left:0}
+.det thead th{font-size:12.5px}
+.det tfoot td{font-weight:600;border-bottom:0}
+.memoria tfoot.geral td{padding-top:18px;padding-bottom:18px;font:700 19px/1.2 var(--display);border-top:2px solid var(--tinta)}
+.memoria tfoot.geral td:last-child{color:var(--laranja-escuro)}
+.memoria .rodape-m{padding:14px 24px;font-size:13px;color:var(--apoio);border-top:1px solid var(--linha)}
+.apoios{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:48px}
+.apoios h3{font:700 20px/1.2 var(--display)}
+.apoios p{color:var(--apoio);margin-top:8px}
+
+/* tela da mesa */
+.tela-mesa{margin-top:56px;border:1px solid var(--tinta-linha);border-radius:14px;overflow:hidden;background:var(--tinta-2);box-shadow:0 40px 80px -40px rgba(0,0,0,.6)}
+.tela-mesa .barra-n{display:flex;align-items:center;gap:7px;padding:12px 16px;border-bottom:1px solid var(--tinta-linha);font-size:13px;color:var(--apoio-escuro)}
+.tela-mesa .barra-n i{width:10px;height:10px;border-radius:50%;background:var(--tinta-linha)}
+.tela-mesa .barra-n span{margin-left:10px}
+.tela-mesa img{width:100%;height:auto}
+.tela-mesa + .legenda{margin-top:14px;font-size:14px;color:var(--apoio-escuro)}
+.ganhos{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:56px}
+.ganhos h3{font:700 20px/1.2 var(--display);padding-top:18px;border-top:2px solid var(--laranja)}
+.ganhos p{color:var(--apoio-escuro);margin-top:8px}
+
+/* quem faz */
+.quem{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:64px;align-items:start}
+.quem .cab{margin-bottom:0}
+.trajeto{list-style:none;margin:0;padding:0;border-top:2px solid var(--tinta)}
+.trajeto li{display:grid;grid-template-columns:170px 1fr;gap:24px;padding:20px 0;border-bottom:1px solid var(--linha)}
+.trajeto b{font:700 19px/1.25 var(--display)}
+.trajeto span{color:var(--apoio)}
+
+/* perguntas */
+.perguntas{border-top:2px solid var(--tinta);max-width:860px}
+.perguntas details{border-bottom:1px solid var(--linha)}
+.perguntas summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 0;font:700 20px/1.3 var(--display)}
+.perguntas summary::-webkit-details-marker{display:none}
+.perguntas summary::after{content:"+";font:400 28px/1 var(--corpo);color:var(--laranja);flex:none}
+.perguntas details[open] summary::after{content:"\2212"}
+.perguntas p{color:var(--apoio);padding:0 48px 24px 0;max-width:44em}
+
 /* fecho */
 .fecho{padding:96px 0;text-align:left}
 .fecho h2{font:800 clamp(34px,4.4vw,56px)/1.04 var(--display);letter-spacing:-.02em;max-width:16em;text-wrap:balance}
@@ -158,9 +225,8 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
 .rodape a{text-decoration:none}
 .rodape a:hover{color:#fff}
 
-.flutuante{position:fixed;right:18px;bottom:18px;z-index:30;display:none;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 12px 28px -10px rgba(22,33,62,.55)}
+.flutuante{position:fixed;right:18px;bottom:18px;z-index:30;display:none;box-shadow:0 12px 28px -10px rgba(22,33,62,.55)}
 
-.flutuante.on{opacity:1;pointer-events:auto}
 @media (max-width:960px){
   .abertura{padding:48px 0 60px}
   .abertura .caixa,.mesa{grid-template-columns:1fr;gap:44px}
@@ -171,6 +237,14 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
   .passos,.razoes,.numeros{grid-template-columns:1fr}
   .passo,.passo + .passo,.numero,.numero + .numero{padding:24px 0;border-left:0;border-bottom:1px solid var(--linha)}
   .razoes{gap:32px}
+  .faixa .caixa{grid-template-columns:repeat(2,1fr)}
+  .fato:nth-child(3){padding-left:0;border-left:0}
+  .fato:nth-child(n+3){border-top:1px solid var(--tinta-linha)}
+  .apoios,.ganhos{grid-template-columns:1fr;gap:28px}
+  .quem{grid-template-columns:1fr;gap:36px}
+  .memoria th,.memoria td{padding:12px 14px}
+  .memoria .col-p,.memoria .col-c{display:none}
+  .det .dentro{padding:4px 14px 16px}
   .flutuante{display:inline-flex}
   .rodape{padding-bottom:70px}
   .rodape nav{margin-left:0}
@@ -185,6 +259,9 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
   .acoes .botao{width:100%}
   .etapa{grid-template-columns:1fr;gap:4px}
   .etapa svg{display:none}
+  .trajeto li{grid-template-columns:1fr;gap:4px}
+  .perguntas summary{font-size:18px}
+  .perguntas p{padding-right:0}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.trilho i{animation:none}}
 </style>
@@ -196,8 +273,9 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
     <a href="/" aria-label="FazAI Tech, início"><img src="/logo-fazai.png" alt="FazAI" width="122" height="30"></a>
     <nav aria-label="Seções">
       <a href="#servicos">Serviços</a>
-      <a href="#resultados">Resultados</a>
-      <a href="#mesa">Para escritórios de cálculo</a>
+      <a href="#memoria">Memória de cálculo</a>
+      <a href="#mesa">Mesa de Produção</a>
+      <a href="#perguntas">Perguntas</a>
     </nav>
     <a class="entrar" id="acesso-topo" href="/mesa.html">Entrar</a>
   </div>
@@ -246,6 +324,15 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
   </div>
 </section>
 
+<section class="faixa" aria-label="FazAI em números">
+  <div class="caixa">
+    <div class="fato"><strong>10 anos</strong><span>só em cálculo trabalhista, do digitador à coordenação</span></div>
+    <div class="fato"><strong>4.629</strong><span>substituídos calculados em ações coletivas</span></div>
+    <div class="fato"><strong>13</strong><span>sindicatos atendidos, com custo fixo por caso</span></div>
+    <div class="fato"><strong>1.670</strong><span>substituídos apurados em uma única ação</span></div>
+  </div>
+</section>
+
 <section class="secao folha" id="servicos">
   <div class="caixa">
     <div class="cab">
@@ -277,7 +364,29 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
   </div>
 </section>
 
-<section class="secao" id="como">
+<section class="secao" id="memoria">
+  <div class="caixa">
+    <div class="cab">
+      <h2>Clique em uma verba. A memória abre.</h2>
+      <p>É assim que o cálculo chega: cada total tem atrás dele a conta mês a mês, com base, quantidade e atualização. Nada de número que só o perito sabe de onde veio.</p>
+    </div>
+    <div class="memoria">
+      <div class="topo-m"><b>Resumo analítico do cálculo</b><span>Exemplo ilustrativo de reclamação trabalhista, competências de 2023</span></div>
+      <table id="demo">
+        <thead><tr><th>Verba</th><th class="col-p">Principal</th><th class="col-c">Atualização</th><th>Total</th></tr></thead>
+        <tfoot class="geral"><tr><td>Total do crédito</td><td class="col-p" id="tp"></td><td class="col-c" id="tc"></td><td id="tt"></td></tr></tfoot>
+      </table>
+      <div class="rodape-m">Valores e fatores de atualização meramente ilustrativos. No cálculo real, a atualização segue o critério fixado no processo.</div>
+    </div>
+    <div class="apoios">
+      <div><h3>Fórmula viva no Excel</h3><p>A planilha vai com as fórmulas abertas: dá para clicar em qualquer célula e ver de onde saiu o número.</p></div>
+      <div><h3>Base certa em cada verba</h3><p>Divisor, adicional, integração e período conferidos verba por verba. É onde a maioria dos cálculos cai na impugnação.</p></div>
+      <div><h3>Na leitura do juízo</h3><p>Layout e critérios espelhando o PJe-Calc, o mesmo que a vara e o perito já usam. Menos pedido de esclarecimento.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="secao folha" id="como">
   <div class="caixa">
     <div class="cab">
       <h2>Três passos, tudo pelo WhatsApp.</h2>
@@ -299,74 +408,78 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
   </div>
 </section>
 
-<section class="secao folha">
-  <div class="caixa">
-    <div class="cab">
-      <h2>Cálculo bom é o que se defende sozinho.</h2>
-    </div>
-    <div class="razoes">
-      <div>
-        <h3>Reclamante ou reclamada</h3>
-        <p>Liquidação para quem pede e conferência para quem se defende. A mesma técnica e o mesmo rigor, em qualquer polo.</p>
-      </div>
-      <div>
-        <h3>Memória aberta</h3>
-        <p>A planilha vai com as fórmulas vivas: dá para abrir qualquer célula e ver de onde saiu o número. É isso que segura o cálculo na impugnação.</p>
-      </div>
-      <div>
-        <h3>No formato que o juízo usa</h3>
-        <p>Layout e critérios espelhando o PJe-Calc, a mesma leitura que o juízo e o perito já fazem. Menos pedido de esclarecimento.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="secao" id="resultados">
-  <div class="caixa">
-    <div class="cab">
-      <h2>Ações coletivas: a apuração escala sem mudar o prazo.</h2>
-      <p>Liquidação para sindicatos, com custo fixo por caso em vez de cobrança por substituído.</p>
-    </div>
-    <div class="numeros">
-      <div class="numero"><strong>4.629</strong><span>substituídos calculados em ações coletivas</span></div>
-      <div class="numero"><strong>13</strong><span>sindicatos atendidos</span></div>
-      <div class="numero"><strong>1.670</strong><span>substituídos em uma única ação</span></div>
-    </div>
-    <p class="ressalva">Resultados de casos concretos. Os números de redução de passivo no topo da página são percentuais sobre valores efetivamente homologados em juízo.
-      <a id="baixar-pdf" href="/apresentacao-fazai.pdf" target="_blank" rel="noopener">Baixar a apresentação</a> ou o <a id="ver-portfolio" href="/portfolio-fazai.pdf" target="_blank" rel="noopener">portfólio de casos</a>.</p>
-  </div>
-</section>
-
 <section class="secao escuro" id="mesa">
-  <div class="caixa mesa">
-    <div>
-      <div class="cab">
-        <h2>Mesa de Produção: o processo entra em PDF e sai montado no PJe-Calc.</h2>
-        <p>Para escritórios de cálculo. A Mesa lê as peças, organiza o que foi deferido e gera o arquivo do PJe-Calc. O cálculo continua sendo seu. A digitação é que acaba.</p>
+  <div class="caixa">
+    <div class="mesa">
+      <div>
+        <div class="cab">
+          <h2>Mesa de Produção: o processo entra em PDF e sai montado no PJe-Calc.</h2>
+          <p>Para escritórios de cálculo. A Mesa lê as peças, organiza o que foi deferido e gera o arquivo do PJe-Calc. O cálculo continua sendo seu. A digitação é que acaba.</p>
+        </div>
+        <div class="acoes">
+          <a class="botao principal" id="cta-sistema" href="https://wa.me/5511973294795">Quero conhecer a Mesa</a>
+          <a class="botao segundo" id="acesso-sistema" href="/mesa.html">Já sou cliente, entrar</a>
+        </div>
+        <p class="acesso">Acesso por assinatura, liberado por escritório.</p>
       </div>
-      <div class="acoes">
-        <a class="botao principal" id="cta-sistema" href="https://wa.me/5511973294795">Quero conhecer a Mesa</a>
-        <a class="botao segundo" id="acesso-sistema" href="/mesa.html">Já sou cliente, entrar</a>
+      <div class="esteira" aria-label="O que a Mesa lê e o que ela entrega">
+        <div class="etapa">
+          <span class="de">Sentença e acórdãos</span>
+          <svg viewBox="0 0 28 12" fill="none" aria-hidden="true"><path d="M0 6h26m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="para">Parecer do que foi deferido e esqueleto do cálculo</span>
+        </div>
+        <div class="etapa">
+          <span class="de">Holerites</span>
+          <svg viewBox="0 0 28 12" fill="none" aria-hidden="true"><path d="M0 6h26m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="para">Histórico salarial mês a mês</span>
+        </div>
+        <div class="etapa">
+          <span class="de">Cartão de ponto</span>
+          <svg viewBox="0 0 28 12" fill="none" aria-hidden="true"><path d="M0 6h26m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="para">Jornada lançada na apuração</span>
+        </div>
+        <div class="saida"><b>Arquivo .PJC</b>Você importa no PJe-Calc, confere e liquida.</div>
       </div>
-      <p class="acesso">Acesso por assinatura, liberado por escritório.</p>
     </div>
-    <div class="esteira" aria-label="O que a Mesa lê e o que ela entrega">
-      <div class="etapa">
-        <span class="de">Sentença e acórdãos</span>
-        <svg viewBox="0 0 28 12" fill="none" aria-hidden="true"><path d="M0 6h26m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>
-        <span class="para">Parecer do que foi deferido e esqueleto do cálculo</span>
-      </div>
-      <div class="etapa">
-        <span class="de">Holerites</span>
-        <svg viewBox="0 0 28 12" fill="none" aria-hidden="true"><path d="M0 6h26m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>
-        <span class="para">Histórico salarial mês a mês</span>
-      </div>
-      <div class="etapa">
-        <span class="de">Cartão de ponto</span>
-        <svg viewBox="0 0 28 12" fill="none" aria-hidden="true"><path d="M0 6h26m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>
-        <span class="para">Jornada lançada na apuração</span>
-      </div>
-      <div class="saida"><b>Arquivo .PJC</b>Você importa no PJe-Calc, confere e liquida.</div>
+
+    <figure class="tela-mesa" style="margin-left:0;margin-right:0;margin-bottom:0">
+      <div class="barra-n"><i></i><i></i><i></i><span>fazai.tech/mesa</span></div>
+      <img src="/mesa-tela.webp" width="2040" height="1230" loading="lazy" alt="Tela da Mesa de Produção: lista de casos com prazo, passo atual e responsável, e os indicadores do dia no topo">
+    </figure>
+    <p class="legenda">Tela real da Mesa, com processos e clientes fictícios.</p>
+
+    <div class="ganhos">
+      <div><h3>Fila com prazo à vista</h3><p>Cada caso mostra em que passo está, quem responde por ele e quando vence. O atrasado aparece antes de virar problema.</p></div>
+      <div><h3>Leitura que você confere</h3><p>A Mesa mostra o que leu de cada peça antes de gerar o arquivo. Você corrige na tela, não depois de liquidar.</p></div>
+      <div><h3>Direto no PJe-Calc</h3><p>Verbas, histórico salarial e jornada já entram no arquivo de importação, no lugar de horas de digitação.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="secao folha" id="quem">
+  <div class="caixa quem">
+    <div class="cab">
+      <h2>Quem faz a conta já passou por todas as cadeiras dela.</h2>
+      <p>A FazAI é conduzida por Guilherme Lazzarote, contador e especialista em cálculos trabalhistas. O método vem da operação, não de manual.</p>
+    </div>
+    <ul class="trajeto">
+      <li><b>Do começo</b><span>Carreira iniciada como digitador de cálculo, passando por cada etapa até a coordenação.</span></li>
+      <li><b>Em escala</b><span>Operação de cálculos montada do zero, que chegou a 2 mil casos por mês.</span></li>
+      <li><b>Dos dois lados</b><span>Liquidação para reclamante e conferência para reclamada, com a mesma técnica.</span></li>
+      <li><b>Com tecnologia</b><span>A mesma ferramenta que a FazAI usa por dentro é a Mesa de Produção oferecida aos escritórios.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="secao" id="perguntas">
+  <div class="caixa">
+    <div class="cab"><h2>Perguntas que todo advogado faz antes de mandar a peça.</h2></div>
+    <div class="perguntas">
+      <details><summary>Vocês atendem reclamante e reclamada?</summary><p>Os dois. Liquidação para quem pede e conferência e impugnação para quem se defende, com a mesma técnica e o mesmo rigor.</p></details>
+      <details><summary>Quanto custa e em quanto tempo fica pronto?</summary><p>Depende da peça. Você manda o PDF pelo WhatsApp e recebe prazo e orçamento antes de qualquer cobrança. Em ação coletiva, o custo é fixo por caso, não por substituído.</p></details>
+      <details><summary>Em que formato o cálculo chega?</summary><p>Planilha em PDF e em Excel com as fórmulas abertas, no layout e nos critérios do PJe-Calc, pronta para protocolar.</p></details>
+      <details><summary>E se a outra parte impugnar o meu cálculo?</summary><p>A defesa técnica do cálculo vem junto. Como a memória é aberta mês a mês, cada ponto impugnado tem resposta na própria planilha.</p></details>
+      <details><summary>A Mesa de Produção substitui o calculista?</summary><p>Não. Ela lê as peças e monta o arquivo do PJe-Calc. Quem confere, decide e liquida continua sendo o calculista do seu escritório.</p></details>
     </div>
   </div>
 </section>
@@ -403,8 +516,39 @@ function link(tipo){return "https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent
 const destinos={"cta-calculo":"calculo","cta-fim":"calculo","cta-rodape":"calculo","cta-flutuante":"calculo","cta-sistema":"sistema"};
 Object.entries(destinos).forEach(function(par){var id=par[0],tipo=par[1];var el=document.getElementById(id);if(!el)return;el.href=link(tipo);el.target="_blank";el.rel="noopener";el.addEventListener("click",function(){if(typeof fbq==="function")fbq("track","Contact",{content_name:tipo});if(typeof gtag==="function")gtag("event","contato_whatsapp",{tipo:tipo});});});
 ["acesso-topo","acesso-sistema","acesso-rodape"].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.href=SISTEMA_URL;el.addEventListener("click",function(){if(typeof gtag==="function")gtag("event","acesso_sistema");});});
-(function(){var f=document.getElementById("cta-flutuante");function v(){f.classList.toggle("on",window.scrollY>700);}window.addEventListener("scroll",v,{passive:true});v();})();
 ["baixar-pdf","baixar-pdf-topo","ver-portfolio","ver-portfolio-topo"].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.addEventListener("click",function(){if(typeof gtag==="function")gtag("event","baixar_material",{origem:id});if(typeof fbq==="function")fbq("track","ViewContent",{content_name:id});});});
+
+(function(){
+  var T=document.getElementById("demo"); if(!T) return;
+  var brl=function(n){return n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});};
+  var M=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  var sal=function(i){return i<6?3200:3400;}, base=function(i){return sal(i)*1.3;}, fator=function(i){return 1+0.0072*(23-i);};
+  var r2=function(n){return Math.round(n*100)/100;};
+  var h50=[22,18,25,20,24,19,23,21,26,20,22,17], h100=[8,0,8,16,8,0,8,8,16,8,0,8], hint=[11,10,11.5,10,11,10.5,10.5,11.5,10.5,11,10,10.5];
+  var V=[
+    {n:"Horas extras 50%",f:"Base (salário + periculosidade, Súmula 132, I, TST) ÷ 220 × 1,5 × horas do mês",cb:"Base",cq:"Horas",b:base,q:function(i){return h50[i];},v:function(i){return base(i)/220*1.5*h50[i];}},
+    {n:"Horas extras 100%",f:"Base ÷ 220 × 2 × horas em domingos e feriados",cb:"Base",cq:"Horas",b:base,q:function(i){return h100[i];},v:function(i){return base(i)/220*2*h100[i];}},
+    {n:"Intervalo intrajornada (art. 71, § 4º)",f:"Base ÷ 220 × 1,5 × tempo suprimido no mês",cb:"Base",cq:"Horas",b:base,q:function(i){return hint[i];},v:function(i){return base(i)/220*1.5*hint[i];}},
+    {n:"Adicional de periculosidade",f:"Salário base × 30%",cb:"Salário",cq:"Alíquota",b:sal,q:function(){return "30%";},v:function(i){return sal(i)*0.3;}}
+  ];
+  V.forEach(function(x){x.m=M.map(function(_,i){var v=r2(x.v(i));return {v:v,a:r2(v*fator(i))};});});
+  V.push({n:"FGTS 8% + multa de 40%",f:"(Horas extras + periculosidade do mês) × 8%, com a multa de 40% sobre o depósito",cb:"Base",cq:"Alíquota",b:function(i){return V[0].m[i].v+V[1].m[i].v+V[3].m[i].v;},q:function(){return "8% + 40%";},m:null});
+  V[4].m=M.map(function(_,i){var v=r2(V[4].b(i)*0.08*1.4);return {v:v,a:r2(v*fator(i))};});
+  var gp=0,ga=0, foot=T.querySelector("tfoot");
+  V.forEach(function(x,k){
+    var p=0,a=0; x.m.forEach(function(o){p+=o.v;a+=o.a;}); p=r2(p);a=r2(a); gp+=p; ga+=a;
+    var linhas=x.m.map(function(o,i){var q=x.q(i);return "<tr><td>"+M[i]+"/2023</td><td>"+brl(x.b(i))+"</td><td>"+(typeof q==="number"?brl(q):q)+"</td><td>"+brl(o.v)+"</td><td>"+fator(i).toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4})+"</td><td>"+brl(o.a)+"</td></tr>";}).join("");
+    var tb=document.createElement("tbody"); tb.className="verba";
+    tb.innerHTML='<tr class="linha"><td><button class="abre" aria-expanded="false" aria-controls="det'+k+'">'+x.n+'</button></td><td class="col-p">'+brl(p)+'</td><td class="col-c">'+brl(r2(a-p))+'</td><td>'+brl(a)+'</td></tr>'+
+      '<tr class="det" id="det'+k+'" hidden><td colspan="4"><div class="dentro"><div class="formula">'+x.f+'</div><table><thead><tr><th>Competência</th><th>'+x.cb+'</th><th>'+x.cq+'</th><th>Valor</th><th>Fator</th><th>Atualizado</th></tr></thead><tbody>'+linhas+'</tbody><tfoot><tr><td>Soma</td><td></td><td></td><td>'+brl(p)+'</td><td></td><td>'+brl(a)+'</td></tr></tfoot></table></div></td></tr>';
+    T.insertBefore(tb,foot);
+    var bt=tb.querySelector(".abre"), det=tb.querySelector(".det");
+    tb.querySelector(".linha").addEventListener("click",function(){var ab=bt.getAttribute("aria-expanded")==="true";bt.setAttribute("aria-expanded",ab?"false":"true");det.hidden=ab;if(!ab&&typeof gtag==="function")gtag("event","abrir_memoria",{verba:x.n});});
+  });
+  gp=r2(gp);ga=r2(ga);
+  document.getElementById("tp").textContent=brl(gp); document.getElementById("tc").textContent=brl(r2(ga-gp)); document.getElementById("tt").textContent="R$ "+brl(ga);
+  var pri=T.querySelector(".abre"); if(pri&&window.matchMedia("(min-width:961px)").matches){pri.setAttribute("aria-expanded","true");document.getElementById("det0").hidden=false;}
+})();
 </script>
 </body>
 </html>
