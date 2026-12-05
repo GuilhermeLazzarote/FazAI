@@ -103,6 +103,22 @@
     try { return JSON.parse(t.slice(i, f + 1)); } catch (e) { throw erro('invalid_json', 'A IA devolveu um JSON incompleto.'); }
   }
 
+  /* aviso de progresso: mostra que a IA está escrevendo (a consolidação de um caso leva minutos e a tela parecia travada) */
+  const ativas = new Set(); let caixa = null, relogio = null;
+  function pintar() {
+    if (!ativas.size) { if (caixa) caixa.remove(); caixa = null; clearInterval(relogio); relogio = null; return; }
+    if (!caixa) {
+      caixa = document.createElement('div');
+      caixa.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#16213E;color:#fff;font:500 14px/1.4 "IBM Plex Sans",Arial,sans-serif;padding:11px 18px;border-radius:10px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:92vw;text-align:center;font-variant-numeric:tabular-nums';
+      caixa.setAttribute('role', 'status'); document.body.appendChild(caixa);
+    }
+    let maior = 0, car = 0; ativas.forEach(c => { maior = Math.max(maior, Date.now() - c.t0); car += c.n; });
+    const seg = Math.floor(maior / 1000), mm = Math.floor(seg / 60), ss = String(seg % 60).padStart(2, '0');
+    caixa.textContent = (ativas.size > 1 ? ativas.size + ' leituras em andamento' : 'IA trabalhando') + ' · ' + (car ? 'já escreveu ' + (car / 1000).toFixed(1).replace('.', ',') + ' mil caracteres' : 'lendo o documento') + ' · ' + mm + ':' + ss + (seg > 240 ? ' · perto do limite de 5 min por leitura' : '');
+  }
+  function entrou() { const c = { t0: Date.now(), n: 0 }; ativas.add(c); if (!relogio) relogio = setInterval(pintar, 1000); pintar(); return c; }
+  function saiu(c) { ativas.delete(c); pintar(); }
+
   async function umaChamada(modelo, conteudo, signal) {
     const s = await sessao();
     let r;
@@ -121,6 +137,7 @@
     }
     const leitor = r.body.getReader(), dec = new TextDecoder();
     let buf = '', texto = '', parada = '';
+    const marca = entrou();
     try {
       for (;;) {
         const { done, value } = await leitor.read(); if (done) break;
@@ -130,12 +147,13 @@
           const linha = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
           if (!linha.startsWith('data:')) continue;
           let ev; try { ev = JSON.parse(linha.slice(5)); } catch (e) { continue; }
-          if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') texto += ev.delta.text;
+          if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { texto += ev.delta.text; marca.n = texto.length; }
           else if (ev.type === 'message_delta' && ev.delta && ev.delta.stop_reason) parada = ev.delta.stop_reason;
           else if (ev.type === 'error') { const m = (ev.error && ev.error.message) || 'Erro na IA.'; throw erro(/overloaded|rate/i.test(m + (ev.error && ev.error.type || '')) ? 'rate_limited' : 'api_error', m); }
         }
       }
     } catch (e) { if (signal && signal.aborted) throw erro('cancelled', 'Cancelado'); if (e && e.code) throw e; throw erro('network', 'A leitura foi interrompida no meio (tempo do servidor ou conexão).'); }
+    finally { saiu(marca); }
     if (parada === 'max_tokens') throw erro('invalid_json', 'Resposta cortada: documento longo demais para uma leitura só.');
     if (!parada) throw erro('network', 'A leitura foi interrompida no meio (tempo do servidor ou conexão).');
     return extrairJson(texto);
