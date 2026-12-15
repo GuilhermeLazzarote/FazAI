@@ -1,12 +1,33 @@
 {
   "version": 2,
   "functions": {
-    "api/claude.js":  { "maxDuration": 300 },
-    "api/kirvano.js": { "maxDuration": 10 }
+    "api/claude.js": {
+      "maxDuration": 300
+    },
+    "api/kirvano.js": {
+      "maxDuration": 10
+    },
+    "api/ping.js": {
+      "maxDuration": 30
+    }
   },
   "routes": [
-    { "src": "/api/(.*)", "dest": "/api/$1" },
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/index.html" }
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/$1"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/ping",
+      "schedule": "23 9 * * *"
+    }
   ]
 }

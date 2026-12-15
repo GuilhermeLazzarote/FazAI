@@ -88,6 +88,7 @@
     ouvCol.forEach((c, col) => { if (!c.cache || !c.fns.size) return; lerCol(col).then(m => { const a = JSON.stringify([...m]); if (!c.assin) { c.assin = JSON.stringify([...c.cache]); } if (a !== c.assin) { c.cache = m; c.assin = a; c.fns.forEach(f => f(snapCol(m))); } }).catch(() => {}); });
   }, 120000);
 
+  let ultimaLeitura = null; // passos seguintes à leitura (montar o .PJC) seguem ligados a ela
   const porSinal = new WeakMap(); // sinal de cancelamento da leitura -> id da leitura cobrada
 
   /* ---------------- IA ---------------- */
@@ -126,7 +127,7 @@
     let r;
     try {
       const cab = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token };
-      const lt = signal && porSinal.get(signal); if (lt) cab['X-Leitura'] = lt; /* liga o gasto de IA à leitura cobrada */
+      const lt = (signal && porSinal.get(signal)) || ultimaLeitura; if (lt) cab['X-Leitura'] = lt; /* liga o gasto de IA à leitura cobrada */
       r = await fetch('/api/claude', { method: 'POST', signal, headers: cab,
         body: JSON.stringify({ model: modelo, max_tokens: 32000, stream: true, system: SISTEMA, messages: [{ role: 'user', content: conteudo }] }) });
     } catch (e) { if (signal && signal.aborted) throw erro('cancelled', 'Cancelado'); throw erro('network', 'Sem conexão com o servidor da IA.'); }
@@ -220,13 +221,15 @@
         '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums">' +
         linhas.map(l => '<tr><td style="padding:7px 0;border-top:1px solid #e3e7f0">' + escH(l[0]) + '</td><td style="padding:7px 0 7px 12px;border-top:1px solid #e3e7f0;text-align:right;white-space:nowrap">' + brl(l[1]) + '</td></tr>').join('') +
         '<tr><td style="padding:9px 0;border-top:2px solid #16213E;font-weight:700">Valor desta leitura</td><td style="padding:9px 0 9px 12px;border-top:2px solid #16213E;text-align:right;font-weight:700;white-space:nowrap">' + brl(cot.valor) + '</td></tr></table>' +
-        '<p style="margin:12px 0 0;font-size:13px;color:#4a5572">Só a leitura concluída é cobrada: se falhar ou você parar, não entra no extrato. Ler de novo o mesmo tipo de documento no mesmo caso é cobrado como novo caso. Limite de ' + cot.limite + ' páginas por leitura.</p>' +
+        (cot.bloqueada ? '<p style="margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#fdebe4;color:#8a2d0c;font-weight:600">Limite de crédito atingido: ' + brl(cot.conta.em_aberto) + ' em aberto, limite de ' + brl(cot.conta.limite) + '. Regularize o pagamento para voltar a ler.</p>' :
+          (cot.conta && !FazAISite.admin ? '<p style="margin:12px 0 0;font-size:13px;color:#4a5572">Sua conta: ' + brl(Math.max(0, cot.conta.em_aberto)) + ' em aberto de ' + brl(cot.conta.limite) + ' de limite.</p>' : '')) +
+        '<p style="margin:12px 0 0;font-size:13px;color:#4a5572">Só a leitura concluída é cobrada: se falhar ou você parar, não entra no extrato. Fechar a página no meio da leitura conta como leitura feita. Ler de novo o mesmo tipo de documento no mesmo caso é cobrado como novo caso. Limite de ' + cot.limite + ' páginas por leitura.</p>' +
         (FazAISite.admin ? '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px"><input type="checkbox" data-nao> Não perguntar de novo nesta sessão (só administrador)</label>' : '') +
-        '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button type="button" data-n style="' + CSS_BT + '">Cancelar</button><button type="button" data-s style="' + CSS_BT1 + '">' + (+cot.valor > 0 ? 'Ler por ' + brl(cot.valor) : 'Ler') + '</button></div></div>';
+        '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button type="button" data-n style="' + CSS_BT + '">Cancelar</button>' + (cot.bloqueada ? '' : '<button type="button" data-s style="' + CSS_BT1 + '">' + (+cot.valor > 0 ? 'Ler por ' + brl(cot.valor) : 'Ler') + '</button>') + '</div></div>';
       const fim = v => { if (v && FazAISite.admin) { const c = f.querySelector('[data-nao]'); if (c && c.checked) { try { sessionStorage.setItem('fazai:semPergunta', '1'); } catch (e) {} } } document.removeEventListener('keydown', tecla); f.remove(); ok(v); };
       const tecla = e => { if (e.key === 'Escape') fim(false); };
-      f.querySelector('[data-n]').onclick = () => fim(false); f.querySelector('[data-s]').onclick = () => fim(true);
-      document.addEventListener('keydown', tecla); document.body.appendChild(f); f.querySelector('[data-s]').focus();
+      const sim = f.querySelector('[data-s]'); f.querySelector('[data-n]').onclick = () => fim(false); if (sim) sim.onclick = () => fim(true);
+      document.addEventListener('keydown', tecla); document.body.appendChild(f); (sim || f.querySelector('[data-n]')).focus();
     });
   }
 
@@ -244,6 +247,7 @@
       if (info.signal && info.signal.aborted) return null;
       const r = await rpc('mesa_leitura_abrir', Object.assign({ p_cotar: false }, args));
       if (info.signal) porSinal.set(info.signal, r.id);
+      ultimaLeitura = r.id;
       return r.id;
     } finally { solta(); }
   }
@@ -255,7 +259,7 @@
   }
 
   /* extrato do mês: o que foi lido, em qual caso e quanto vale; o administrador vê todos os usuários e o gasto de IA */
-  const ST = { concluida: 'Cobrada', aberta: 'Em andamento', falhou: 'Falhou (não cobrada)', cancelada: 'Interrompida (não cobrada)' };
+  const ST = { auto: 'Cobrada (página fechada no meio)', concluida: 'Cobrada', aberta: 'Em andamento', falhou: 'Falhou (não cobrada)', cancelada: 'Interrompida (não cobrada)' };
   function tabelaExtrato(linhas, adm) {
     const dt = s => { const d = new Date(s); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
     const td = 'padding:6px 8px;border-top:1px solid #e3e7f0;vertical-align:top', th = 'padding:6px 8px;text-align:left;background:#16213E;color:#fff;font-weight:600;white-space:nowrap';
@@ -264,12 +268,29 @@
       const cob = l.status === 'concluida'; if (cob) { total += +l.valor || 0; n++; } custo += +l.custo_ia || 0;
       return '<tr' + (cob ? '' : ' style="color:#7a8499"') + '><td style="' + td + ';white-space:nowrap">' + dt(l.aberta_em) + '</td>' + (adm ? '<td style="' + td + '">' + escH(l.email || '') + '</td>' : '') +
         '<td style="' + td + '">' + escH(l.processo || (l.caso ? 'caso ' + l.caso : 'sem caso')) + '</td><td style="' + td + '">' + escH(nomeLeitura(l.tipo, l.modo)) + '</td>' +
-        '<td style="' + td + ';text-align:right">' + l.paginas + '</td><td style="' + td + '">' + ST[l.status] + '</td><td style="' + td + ';text-align:right;white-space:nowrap">' + (cob ? brl(l.valor) : '—') + '</td>' +
+        '<td style="' + td + ';text-align:right">' + l.paginas + '</td><td style="' + td + '">' + ST[l.auto && l.status === 'concluida' ? 'auto' : l.status] + '</td><td style="' + td + ';text-align:right;white-space:nowrap">' + (cob ? brl(l.valor) : '—') + '</td>' +
         (adm ? '<td style="' + td + ';text-align:right;white-space:nowrap">' + (l.custo_ia != null ? brl(l.custo_ia) : '—') + '</td>' : '') + '</tr>';
     }).join('');
     return { total, custo, n, html: '<table style="width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums"><thead><tr><th style="' + th + '">Data</th>' + (adm ? '<th style="' + th + '">Usuário</th>' : '') +
       '<th style="' + th + '">Processo</th><th style="' + th + '">Leitura</th><th style="' + th + ';text-align:right">Pág.</th><th style="' + th + '">Situação</th><th style="' + th + ';text-align:right">Valor</th>' + (adm ? '<th style="' + th + ';text-align:right">Gasto de IA</th>' : '') + '</tr></thead><tbody>' +
       (corpo || '<tr><td colspan="8" style="' + td + '">Nenhuma leitura neste mês.</td></tr>') + '</tbody></table>' };
+  }
+  /* administrador: situação de cada conta, lançamento de pagamento recebido e limite de crédito */
+  function painelContas(contas) {
+    const td = 'padding:6px 8px;border-top:1px solid #e3e7f0', th = 'padding:6px 8px;text-align:left;background:#16213E;color:#fff;font-weight:600;white-space:nowrap', dir = ';text-align:right;white-space:nowrap';
+    const cp = 'font:inherit;padding:8px;border:1px solid #c9cfdd;border-radius:8px';
+    return '<h3 style="margin:26px 0 8px;font:700 17px \'Bricolage Grotesque\',\'IBM Plex Sans\',Arial,sans-serif">Contas</h3>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums"><thead><tr><th style="' + th + '">Usuário</th><th style="' + th + dir + '">Cobrado</th><th style="' + th + dir + '">Pago</th><th style="' + th + dir + '">Em aberto</th><th style="' + th + dir + '">Limite</th><th style="' + th + dir + '">Não cobradas</th><th style="' + th + dir + '">IA gasta nelas</th></tr></thead><tbody>' +
+      (contas.map(c => '<tr><td style="' + td + '">' + escH(c.email) + '</td><td style="' + td + dir + '">' + brl(c.cobrado) + '</td><td style="' + td + dir + '">' + brl(c.pago) + '</td><td style="' + td + dir + (c.em_aberto > 0 ? ';font-weight:700' : '') + '">' + brl(Math.max(0, c.em_aberto)) + '</td><td style="' + td + dir + '">' + brl(c.limite) + '</td><td style="' + td + dir + '">' + c.nao_cobradas + '</td><td style="' + td + dir + '">' + brl(c.ia_nao_cobrada) + '</td></tr>').join('') || '<tr><td colspan="7" style="' + td + '">Nenhuma conta com uso ainda.</td></tr>') + '</tbody></table>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px"><input data-c-email type="email" placeholder="e-mail do usuário" aria-label="E-mail do usuário" style="' + cp + ';flex:1;min-width:200px"><input data-c-valor inputmode="decimal" placeholder="valor (R$)" aria-label="Valor em reais" style="' + cp + ';width:120px">' +
+      '<button type="button" data-c-pagar style="' + CSS_BT + '">Lançar pagamento recebido</button><button type="button" data-c-limite style="' + CSS_BT + '">Definir limite de crédito</button></div><p data-c-msg role="status" style="margin:8px 0 0;font-size:13px;color:#4a5572">O limite padrão vale para quem não tem limite próprio. Limite zero obriga a pagar antes de ler.</p>';
+  }
+  function ligarContas(box, recarregar) {
+    const msg = box.querySelector('[data-c-msg]'), ler = () => ({ email: box.querySelector('[data-c-email]').value.trim(), valor: parseFloat(box.querySelector('[data-c-valor]').value.replace(/\./g, '').replace(',', '.')) });
+    const agir = async (fn, args, feito) => { const v = ler(); if (!v.email || !(v.valor >= 0) || (fn === 'mesa_pagamento_registrar' && !v.valor)) { msg.textContent = 'Informe o e-mail e o valor.'; return; }
+      try { await rpc(fn, args(v)); msg.textContent = feito(v); setTimeout(recarregar, 900); } catch (e) { msg.textContent = e.message; } };
+    box.querySelector('[data-c-pagar]').onclick = () => agir('mesa_pagamento_registrar', v => ({ p_email: v.email, p_valor: v.valor, p_obs: 'lançado no extrato' }), v => 'Pagamento de ' + brl(v.valor) + ' lançado para ' + v.email + '.');
+    box.querySelector('[data-c-limite]').onclick = () => agir('mesa_limite_definir', v => ({ p_email: v.email, p_limite: v.valor }), v => 'Limite de ' + v.email + ' agora é ' + brl(v.valor) + '.');
   }
   async function abrirExtrato() {
     const f = document.createElement('div'); f.style.cssText = CSS_JANELA;
@@ -285,11 +306,14 @@
       const m = f.querySelector('[data-mes]').value || mesAtual, a = +m.slice(0, 4), b = +m.slice(5, 7);
       const res = f.querySelector('[data-resumo]'), tab = f.querySelector('[data-tab]'); res.textContent = 'Carregando…'; tab.innerHTML = '';
       try {
-        const linhas = await rpc('mesa_extrato', { p_ini: new Date(a, b - 1, 1).toISOString(), p_fim: new Date(a, b, 1).toISOString() }) || [];
-        const t = tabelaExtrato(linhas, FazAISite.admin); ultimo = { m, t };
+        const ex = await rpc('mesa_extrato', { p_ini: new Date(a, b - 1, 1).toISOString(), p_fim: new Date(a, b, 1).toISOString() }) || {};
+        const t = tabelaExtrato(ex.leituras || [], FazAISite.admin); ultimo = { m, t };
+        const c = ex.conta || {};
         res.innerHTML = '<b style="font-size:17px">Total do mês: ' + brl(t.total) + '</b> · ' + t.n + ' leitura' + (t.n === 1 ? '' : 's') + ' cobrada' + (t.n === 1 ? '' : 's') +
-          (FazAISite.admin ? ' · gasto de IA estimado ' + brl(t.custo) + ' · diferença ' + brl(t.total - t.custo) : '');
-        tab.innerHTML = t.html;
+          (FazAISite.admin ? ' · gasto de IA estimado ' + brl(t.custo) + ' · diferença ' + brl(t.total - t.custo)
+            : '<br>Conta: ' + brl(c.cobrado) + ' cobrados no total · ' + brl(c.pago) + ' pagos · <b>' + brl(Math.max(0, c.em_aberto)) + ' em aberto</b> · limite de ' + brl(c.limite));
+        tab.innerHTML = t.html + (FazAISite.admin ? painelContas(ex.contas || []) : '');
+        if (FazAISite.admin) ligarContas(tab, carregar);
       } catch (e) { res.textContent = 'Não deu para carregar o extrato: ' + e.message; }
     };
     f.querySelector('[data-mes]').onchange = carregar;

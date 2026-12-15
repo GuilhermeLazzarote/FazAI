@@ -17,10 +17,11 @@ async function perfil(token, id) {
   const a = await r.json();
   return a && a[0];
 }
-async function mesaLiberada(token) {
-  const r = await fetch(SB_URL + '/rest/v1/rpc/mesa_liberado', { method: 'POST', headers: sbHeaders(token), body: '{}' });
-  if (!r.ok) return false;
-  return (await r.json()) === true;
+// O modelo da Mesa (Opus) só roda dentro de uma leitura registrada e até o teto de gasto dela. Devolve 'ok' ou o motivo da recusa.
+async function iaPode(token, leitura) {
+  const r = await fetch(SB_URL + '/rest/v1/rpc/mesa_ia_pode', { method: 'POST', headers: sbHeaders(token), body: JSON.stringify({ p_leitura: leitura }) });
+  if (!r.ok) return 'Não deu para conferir a leitura. Tente de novo.';
+  return await r.json();
 }
 async function registrarUso(token, modelo, tin, tout, leitura) {
   try {
@@ -54,8 +55,10 @@ export default async function handler(req, res) {
   const lt = String(req.headers['x-leitura'] || '');
   const leitura = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lt) ? lt : null;
   if (body.model && !MODELOS.test(String(body.model))) return res.status(400).json({ error: 'Modelo não permitido.' });
-  if (/opus/.test(String(body.model || '')) && !admin && !(await mesaLiberada(token).catch(() => false)))
-    return res.status(403).json({ error: 'Seu plano não inclui a Mesa de Produção.' });
+  if (/opus/.test(String(body.model || '')) && !admin) {
+    const pode = await iaPode(token, leitura).catch(() => 'Não deu para conferir a leitura. Tente de novo.');
+    if (pode !== 'ok') return res.status(403).json({ error: String(pode) });
+  }
   if (+body.max_tokens > 32000) body.max_tokens = 32000;
   const stream = body.stream === true;
   if (!stream) delete body.stream;
