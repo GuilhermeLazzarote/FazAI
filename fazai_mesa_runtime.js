@@ -88,6 +88,8 @@
     ouvCol.forEach((c, col) => { if (!c.cache || !c.fns.size) return; lerCol(col).then(m => { const a = JSON.stringify([...m]); if (!c.assin) { c.assin = JSON.stringify([...c.cache]); } if (a !== c.assin) { c.cache = m; c.assin = a; c.fns.forEach(f => f(snapCol(m))); } }).catch(() => {}); });
   }, 120000);
 
+  const porSinal = new WeakMap(); // sinal de cancelamento da leitura -> id da leitura cobrada
+
   /* ---------------- IA ---------------- */
   const MODELOS = { default: ['claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5'], quick: ['claude-haiku-5-5', 'claude-haiku-4-5-20251001', 'claude-sonnet-5'] };
   const escolhido = {};
@@ -123,7 +125,9 @@
     const s = await sessao();
     let r;
     try {
-      r = await fetch('/api/claude', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token },
+      const cab = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token };
+      const lt = signal && porSinal.get(signal); if (lt) cab['X-Leitura'] = lt; /* liga o gasto de IA à leitura cobrada */
+      r = await fetch('/api/claude', { method: 'POST', signal, headers: cab,
         body: JSON.stringify({ model: modelo, max_tokens: 32000, stream: true, system: SISTEMA, messages: [{ role: 'user', content: conteudo }] }) });
     } catch (e) { if (signal && signal.aborted) throw erro('cancelled', 'Cancelado'); throw erro('network', 'Sem conexão com o servidor da IA.'); }
     if (!r.ok) {
@@ -180,6 +184,131 @@
       throw ult;
     }
   };
+
+  /* ---------------- cobrança por leitura ---------------- */
+  // Cada leitura (decisões, holerite, cartão de ponto) é registrada no servidor: o valor é mostrado ANTES de ler,
+  // só a leitura concluída é cobrada e tudo aparece no extrato do mês. O preço e o limite de páginas ficam no banco.
+  async function rpc(nome, args) {
+    const s = await sessao();
+    let r;
+    try { r = await fetch(SB_URL + '/rest/v1/rpc/' + nome, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) }); }
+    catch (e) { throw erro('network', 'Sem conexão para registrar a leitura. Tente de novo.'); }
+    if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch (e) {} throw erro('cobranca', m || ('Não deu para registrar a leitura (' + r.status + ').')); }
+    return r.json().catch(() => null);
+  }
+  const brl = v => 'R$ ' + (+v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const NOME = { decisoes: 'Decisões (parecer)', holerite: 'Holerite', ponto: 'Cartão de ponto' };
+  const nomeLeitura = (tipo, modo) => NOME[tipo] + (modo === 'imagem' ? (tipo === 'ponto' ? ' escaneado ou manuscrito' : ' escaneado') : '');
+  const CSS_JANELA = 'position:fixed;inset:0;z-index:99998;background:rgba(10,16,34,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:400 15px/1.5 "IBM Plex Sans",Arial,sans-serif';
+  const CSS_CARTAO = 'background:#fff;color:#16213E;border-radius:12px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)';
+  const CSS_BT = 'font:600 14px IBM Plex Sans,Arial,sans-serif;padding:10px 16px;border-radius:8px;border:1px solid #c9cfdd;background:#fff;color:#16213E;cursor:pointer';
+  const CSS_BT1 = CSS_BT + ';background:#F15A22;border-color:#F15A22;color:#fff';
+
+  function perguntar(cot, info, processo) {
+    return new Promise(ok => {
+      const f = document.createElement('div'); f.style.cssText = CSS_JANELA; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', 'Confirmar leitura');
+      const esc = info.imagens ? ', ' + info.imagens + ' escaneada' + (info.imagens > 1 ? 's' : '') : '';
+      const linhas = [];
+      if (cot.avulsa) linhas.push(['Caso novo (sem caso vinculado, esta leitura é cobrada sozinha)', cot.base]);
+      else if (+cot.base > 0 && cot.repetida) linhas.push(['Nova leitura de ' + NOME[info.tipo].toLowerCase() + ' no mesmo caso: conta como novo caso', cot.base]);
+      else if (+cot.base > 0) linhas.push(['Caso: uma leitura de decisões, uma de holerite e uma de cartão de ponto', cot.base]);
+      else linhas.push(['Já incluída no valor do caso', 0]);
+      if (+cot.acrescimo > 0) linhas.push([nomeLeitura(info.tipo, 'imagem') + ' (acréscimo)', cot.acrescimo]);
+      f.innerHTML = '<div style="' + CSS_CARTAO + '"><h2 style="margin:0 0 4px;font:700 20px \'Bricolage Grotesque\',\'IBM Plex Sans\',Arial,sans-serif">Confirmar leitura</h2>' +
+        '<p style="margin:0 0 14px;color:#4a5572">' + escH(nomeLeitura(info.tipo, cot.modo)) + ' · ' + info.paginas + ' página' + (info.paginas > 1 ? 's' : '') + esc + (processo ? '<br>Processo ' + escH(processo) : '') + '</p>' +
+        '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums">' +
+        linhas.map(l => '<tr><td style="padding:7px 0;border-top:1px solid #e3e7f0">' + escH(l[0]) + '</td><td style="padding:7px 0 7px 12px;border-top:1px solid #e3e7f0;text-align:right;white-space:nowrap">' + brl(l[1]) + '</td></tr>').join('') +
+        '<tr><td style="padding:9px 0;border-top:2px solid #16213E;font-weight:700">Valor desta leitura</td><td style="padding:9px 0 9px 12px;border-top:2px solid #16213E;text-align:right;font-weight:700;white-space:nowrap">' + brl(cot.valor) + '</td></tr></table>' +
+        '<p style="margin:12px 0 0;font-size:13px;color:#4a5572">Só a leitura concluída é cobrada: se falhar ou você parar, não entra no extrato. Ler de novo o mesmo tipo de documento no mesmo caso é cobrado como novo caso. Limite de ' + cot.limite + ' páginas por leitura.</p>' +
+        (FazAISite.admin ? '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px"><input type="checkbox" data-nao> Não perguntar de novo nesta sessão (só administrador)</label>' : '') +
+        '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button type="button" data-n style="' + CSS_BT + '">Cancelar</button><button type="button" data-s style="' + CSS_BT1 + '">' + (+cot.valor > 0 ? 'Ler por ' + brl(cot.valor) : 'Ler') + '</button></div></div>';
+      const fim = v => { if (v && FazAISite.admin) { const c = f.querySelector('[data-nao]'); if (c && c.checked) { try { sessionStorage.setItem('fazai:semPergunta', '1'); } catch (e) {} } } document.removeEventListener('keydown', tecla); f.remove(); ok(v); };
+      const tecla = e => { if (e.key === 'Escape') fim(false); };
+      f.querySelector('[data-n]').onclick = () => fim(false); f.querySelector('[data-s]').onclick = () => fim(true);
+      document.addEventListener('keydown', tecla); document.body.appendChild(f); f.querySelector('[data-s]').focus();
+    });
+  }
+
+  let filaDlg = Promise.resolve();
+  async function abrirLeitura(info) {
+    const vez = filaDlg; let solta; filaDlg = new Promise(r => { solta = r; });
+    await vez; // duas leituras disparadas juntas: uma pergunta por vez, e a segunda já enxerga a primeira
+    try {
+      let processo = '';
+      if (info.caso) { try { const c = await lerDoc('casos', info.caso); processo = (c && c.processo) || ''; } catch (e) {} }
+      const args = { p_caso: info.caso || null, p_processo: processo || null, p_tipo: info.tipo, p_paginas: info.paginas, p_paginas_img: info.imagens || 0, p_arquivos: String(info.arquivos || '').slice(0, 300) };
+      const cot = await rpc('mesa_leitura_abrir', Object.assign({ p_cotar: true }, args));
+      let semPergunta = false; try { semPergunta = FazAISite.admin && sessionStorage.getItem('fazai:semPergunta') === '1'; } catch (e) {}
+      if (!semPergunta && !(await perguntar(cot, info, processo))) return null;
+      if (info.signal && info.signal.aborted) return null;
+      const r = await rpc('mesa_leitura_abrir', Object.assign({ p_cotar: false }, args));
+      if (info.signal) porSinal.set(info.signal, r.id);
+      return r.id;
+    } finally { solta(); }
+  }
+  async function fecharLeitura(id, status) {
+    for (let i = 0; i < 3; i++) {
+      try { return await rpc('mesa_leitura_fechar', { p_id: id, p_status: status }); }
+      catch (e) { if (i === 2) { console.warn('[FazAI] leitura ' + id + ' não foi fechada: ' + e.message); return null; } await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+    }
+  }
+
+  /* extrato do mês: o que foi lido, em qual caso e quanto vale; o administrador vê todos os usuários e o gasto de IA */
+  const ST = { concluida: 'Cobrada', aberta: 'Em andamento', falhou: 'Falhou (não cobrada)', cancelada: 'Interrompida (não cobrada)' };
+  function tabelaExtrato(linhas, adm) {
+    const dt = s => { const d = new Date(s); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    const td = 'padding:6px 8px;border-top:1px solid #e3e7f0;vertical-align:top', th = 'padding:6px 8px;text-align:left;background:#16213E;color:#fff;font-weight:600;white-space:nowrap';
+    let total = 0, custo = 0, n = 0;
+    const corpo = linhas.map(l => {
+      const cob = l.status === 'concluida'; if (cob) { total += +l.valor || 0; n++; } custo += +l.custo_ia || 0;
+      return '<tr' + (cob ? '' : ' style="color:#7a8499"') + '><td style="' + td + ';white-space:nowrap">' + dt(l.aberta_em) + '</td>' + (adm ? '<td style="' + td + '">' + escH(l.email || '') + '</td>' : '') +
+        '<td style="' + td + '">' + escH(l.processo || (l.caso ? 'caso ' + l.caso : 'sem caso')) + '</td><td style="' + td + '">' + escH(nomeLeitura(l.tipo, l.modo)) + '</td>' +
+        '<td style="' + td + ';text-align:right">' + l.paginas + '</td><td style="' + td + '">' + ST[l.status] + '</td><td style="' + td + ';text-align:right;white-space:nowrap">' + (cob ? brl(l.valor) : '—') + '</td>' +
+        (adm ? '<td style="' + td + ';text-align:right;white-space:nowrap">' + (l.custo_ia != null ? brl(l.custo_ia) : '—') + '</td>' : '') + '</tr>';
+    }).join('');
+    return { total, custo, n, html: '<table style="width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums"><thead><tr><th style="' + th + '">Data</th>' + (adm ? '<th style="' + th + '">Usuário</th>' : '') +
+      '<th style="' + th + '">Processo</th><th style="' + th + '">Leitura</th><th style="' + th + ';text-align:right">Pág.</th><th style="' + th + '">Situação</th><th style="' + th + ';text-align:right">Valor</th>' + (adm ? '<th style="' + th + ';text-align:right">Gasto de IA</th>' : '') + '</tr></thead><tbody>' +
+      (corpo || '<tr><td colspan="8" style="' + td + '">Nenhuma leitura neste mês.</td></tr>') + '</tbody></table>' };
+  }
+  async function abrirExtrato() {
+    const f = document.createElement('div'); f.style.cssText = CSS_JANELA;
+    f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', 'Extrato de leituras');
+    const hoje = new Date(), mesAtual = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0');
+    f.innerHTML = '<div style="' + CSS_CARTAO + ';max-width:980px"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0;font:700 20px \'Bricolage Grotesque\',\'IBM Plex Sans\',Arial,sans-serif">Extrato de leituras</h2>' +
+      '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="month" data-mes value="' + mesAtual + '" aria-label="Mês" style="font:inherit;padding:7px 8px;border:1px solid #c9cfdd;border-radius:8px"><button type="button" data-imp style="' + CSS_BT + '">Imprimir ou salvar em PDF</button><button type="button" data-x style="' + CSS_BT + '">Fechar</button></span></div>' +
+      '<div data-resumo style="margin:14px 0 10px"></div><div data-tab style="overflow:auto"></div></div>';
+    const fechar = () => { document.removeEventListener('keydown', tecla); f.remove(); }, tecla = e => { if (e.key === 'Escape') fechar(); };
+    document.addEventListener('keydown', tecla); f.querySelector('[data-x]').onclick = fechar; document.body.appendChild(f);
+    let ultimo = null;
+    const carregar = async () => {
+      const m = f.querySelector('[data-mes]').value || mesAtual, a = +m.slice(0, 4), b = +m.slice(5, 7);
+      const res = f.querySelector('[data-resumo]'), tab = f.querySelector('[data-tab]'); res.textContent = 'Carregando…'; tab.innerHTML = '';
+      try {
+        const linhas = await rpc('mesa_extrato', { p_ini: new Date(a, b - 1, 1).toISOString(), p_fim: new Date(a, b, 1).toISOString() }) || [];
+        const t = tabelaExtrato(linhas, FazAISite.admin); ultimo = { m, t };
+        res.innerHTML = '<b style="font-size:17px">Total do mês: ' + brl(t.total) + '</b> · ' + t.n + ' leitura' + (t.n === 1 ? '' : 's') + ' cobrada' + (t.n === 1 ? '' : 's') +
+          (FazAISite.admin ? ' · gasto de IA estimado ' + brl(t.custo) + ' · diferença ' + brl(t.total - t.custo) : '');
+        tab.innerHTML = t.html;
+      } catch (e) { res.textContent = 'Não deu para carregar o extrato: ' + e.message; }
+    };
+    f.querySelector('[data-mes]').onchange = carregar;
+    f.querySelector('[data-imp]').onclick = () => {
+      if (!ultimo) return; const w = window.open('', '_blank'); if (!w) return;
+      w.document.write('<!doctype html><meta charset="utf-8"><title>Extrato FazAI ' + ultimo.m + '</title><body style="font:14px Arial,sans-serif;color:#16213E;margin:24px"><h1 style="font-size:20px;margin:0 0 4px">FazAI Tech · Extrato de leituras</h1><p style="margin:0 0 14px">Mês ' + ultimo.m.slice(5) + '/' + ultimo.m.slice(0, 4) + ' · Total: <b>' + brl(ultimo.t.total) + '</b> · ' + ultimo.t.n + ' leitura(s) cobrada(s)</p>' + ultimo.t.html + '</body>');
+      w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+    };
+    carregar();
+  }
+  window.FazAISite = { admin: false, abrir: abrirLeitura, fechar: fecharLeitura, extrato: abrirExtrato };
+  rpc('fazai_admin').then(v => { FazAISite.admin = v === true; }).catch(() => {});
+  function botaoExtrato() {
+    if (document.getElementById('fazaiExtrato') || !document.body) return;
+    const b = document.createElement('button'); b.id = 'fazaiExtrato'; b.type = 'button'; b.textContent = 'Extrato';
+    b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9990;font:600 13px "IBM Plex Sans",Arial,sans-serif;padding:9px 14px;border-radius:99px;border:1px solid #16213E;background:#16213E;color:#fff;cursor:pointer;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)';
+    b.onclick = abrirExtrato; document.body.appendChild(b);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', botaoExtrato); else setTimeout(botaoExtrato, 0);
 
   /* ---------------- download e usuário ---------------- */
   const downloads = {

@@ -227,6 +227,19 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
 
 .flutuante{position:fixed;right:18px;bottom:18px;z-index:30;display:none;box-shadow:0 12px 28px -10px rgba(22,33,62,.55)}
 
+/* planos da Mesa: preço por caso, por faixa de documento */
+.faixas{border-top:2px solid var(--tinta);background:var(--folha)}
+.faixas .linha-f{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:8px 32px;align-items:baseline;padding:22px 24px;border-bottom:1px solid var(--linha)}
+.faixas h3{font:700 21px/1.25 var(--display)}
+.faixas p{color:var(--apoio);font-size:16px}
+.faixas .preco{font:800 30px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.faixas .preco small{display:block;margin-top:6px;font:500 13px/1 var(--corpo);color:var(--apoio)}
+.faixas .linha-f.base .preco{color:var(--laranja-escuro)}
+.regras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin-top:48px}
+.regras h3{font:700 19px/1.25 var(--display);padding-top:16px;border-top:2px solid var(--tinta)}
+.regras p{margin-top:8px;color:var(--apoio);font-size:16px}
+.planos-acoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:44px}
+@media (max-width:760px){.faixas .linha-f{grid-template-columns:1fr;padding:20px 16px}.faixas .preco{text-align:left}.regras{grid-template-columns:1fr}}
 @media (max-width:960px){
   .abertura{padding:48px 0 60px}
   .abertura .caixa,.mesa{grid-template-columns:1fr;gap:44px}
@@ -275,6 +288,7 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
       <a href="#servicos">Serviços</a>
       <a href="#memoria">Memória de cálculo</a>
       <a href="#mesa">Mesa de Produção</a>
+      <a href="#planos">Planos</a>
       <a href="#perguntas">Perguntas</a>
     </nav>
     <a class="entrar" id="acesso-topo" href="/mesa.html">Entrar</a>
@@ -420,7 +434,7 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
           <a class="botao principal" id="cta-sistema" href="https://wa.me/5511973294795">Quero conhecer a Mesa</a>
           <a class="botao segundo" id="acesso-sistema" href="/mesa.html">Já sou cliente, entrar</a>
         </div>
-        <p class="acesso">Acesso por assinatura, liberado por escritório.</p>
+        <p class="acesso">Sem mensalidade: você paga por caso lido. <a href="#planos">Ver os planos</a></p>
       </div>
       <div class="esteira" aria-label="O que a Mesa lê e o que ela entrega">
         <div class="etapa">
@@ -452,6 +466,47 @@ h1{font:800 clamp(40px,5.2vw,68px)/1.02 var(--display);letter-spacing:-.02em;tex
       <div><h3>Fila com prazo à vista</h3><p>Cada caso mostra em que passo está, quem responde por ele e quando vence. O atrasado aparece antes de virar problema.</p></div>
       <div><h3>Leitura que você confere</h3><p>A Mesa mostra o que leu de cada peça antes de gerar o arquivo. Você corrige na tela, não depois de liquidar.</p></div>
       <div><h3>Direto no PJe-Calc</h3><p>Verbas, histórico salarial e jornada já entram no arquivo de importação, no lugar de horas de digitação.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="secao" id="planos">
+  <div class="caixa">
+    <div class="cab">
+      <h2>Você paga por caso lido. Sem mensalidade e sem cobrança por usuário.</h2>
+      <p>O preço depende só de como os documentos do caso chegam: em PDF com texto ou escaneados. O valor aparece na tela antes de cada leitura e entra no extrato do mês.</p>
+    </div>
+    <div class="faixas">
+      <div class="linha-f base">
+        <h3>Documentos em PDF</h3>
+        <p>Decisões, holerites e cartão de ponto em PDF com texto. Você recebe o parecer do que foi deferido, o histórico salarial, a jornada e o arquivo .PJC.</p>
+        <div class="preco">R$ 20<small>por caso</small></div>
+      </div>
+      <div class="linha-f">
+        <h3>Com holerite escaneado</h3>
+        <p>O mesmo caso, com holerites em imagem ou xerox. R$ 5 a mais pela leitura dos holerites.</p>
+        <div class="preco">R$ 25<small>por caso</small></div>
+      </div>
+      <div class="linha-f">
+        <h3>Com cartão de ponto escaneado ou manuscrito</h3>
+        <p>O mesmo caso, com ponto em imagem, xerox ou horários escritos à mão. R$ 10 a mais pela leitura do ponto.</p>
+        <div class="preco">R$ 30<small>por caso</small></div>
+      </div>
+      <div class="linha-f">
+        <h3>Com holerite e ponto escaneados</h3>
+        <p>Os dois acréscimos somados.</p>
+        <div class="preco">R$ 35<small>por caso</small></div>
+      </div>
+    </div>
+    <div class="regras">
+      <div><h3>O que o caso cobre</h3><p>Uma leitura das decisões, uma dos holerites e uma do cartão de ponto. Ler de novo o mesmo tipo de documento no mesmo caso conta como novo caso.</p></div>
+      <div><h3>Limite de 150 páginas por leitura</h3><p>Em processo maior, você indica as folhas que a Mesa deve ler, como já faz ao separar as peças.</p></div>
+      <div><h3>Só leitura concluída é cobrada</h3><p>Se a leitura falhar ou você interromper, ela não entra no extrato.</p></div>
+      <div><h3>Fatura pelo que você usou</h3><p>O extrato mostra cada leitura, o processo e o valor. No fim do mês, a fatura é a soma dele.</p></div>
+    </div>
+    <div class="planos-acoes">
+      <a class="botao principal" id="cta-planos" href="https://wa.me/5511973294795">Quero usar a Mesa</a>
+      <a class="botao segundo" href="/mesa.html">Já sou cliente, entrar</a>
     </div>
   </div>
 </section>

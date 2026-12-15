@@ -22,10 +22,12 @@ async function mesaLiberada(token) {
   if (!r.ok) return false;
   return (await r.json()) === true;
 }
-async function registrarUso(token, modelo, tin, tout) {
+async function registrarUso(token, modelo, tin, tout, leitura) {
   try {
+    const linha = { modelo, tokens_in: tin || 0, tokens_out: tout || 0 };
+    if (leitura) linha.leitura = leitura; // leitura cobrada a que este gasto pertence
     await fetch(SB_URL + '/rest/v1/mesa_uso', { method: 'POST', headers: Object.assign({ Prefer: 'return=minimal' }, sbHeaders(token)),
-      body: JSON.stringify({ modelo, tokens_in: tin || 0, tokens_out: tout || 0 }) });
+      body: JSON.stringify(linha) });
   } catch (e) {}
 }
 
@@ -49,6 +51,8 @@ export default async function handler(req, res) {
   }
 
   const body = req.body || {};
+  const lt = String(req.headers['x-leitura'] || '');
+  const leitura = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lt) ? lt : null;
   if (body.model && !MODELOS.test(String(body.model))) return res.status(400).json({ error: 'Modelo não permitido.' });
   if (/opus/.test(String(body.model || '')) && !admin && !(await mesaLiberada(token).catch(() => false)))
     return res.status(403).json({ error: 'Seu plano não inclui a Mesa de Produção.' });
@@ -68,7 +72,7 @@ export default async function handler(req, res) {
     }
     if (!stream) {
       const data = await response.json();
-      await registrarUso(token, body.model, data?.usage?.input_tokens, data?.usage?.output_tokens);
+      await registrarUso(token, body.model, data?.usage?.input_tokens, data?.usage?.output_tokens, leitura);
       return res.status(200).json(data);
     }
     // resposta em fluxo: repassa os eventos como chegam (a conexão não fica muda em leitura longa) e soma os tokens
@@ -91,7 +95,7 @@ export default async function handler(req, res) {
     } catch (e) {
       try { res.write('event: error\ndata: ' + JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'Leitura interrompida: ' + e.message } }) + '\n\n'); } catch (e2) {}
     }
-    await registrarUso(token, body.model, tin, tout);
+    await registrarUso(token, body.model, tin, tout, leitura);
     return res.end();
   } catch (err) {
     if (res.headersSent) { try { res.end(); } catch (e) {} return; }
