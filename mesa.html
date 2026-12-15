@@ -67,7 +67,7 @@ button[disabled]{opacity:.6;cursor:default}
 
       <div id="vSemPlano" hidden>
         <h2>Sua conta ainda não tem a Mesa liberada</h2>
-        <p class="sub">A Mesa de Produção é liberada por assinatura. Fale com a gente para ativar o acesso do seu escritório.</p>
+        <p class="sub">A Mesa de Produção funciona por crédito: você paga por caso lido, sem mensalidade. Fale com a gente para liberar o acesso desta conta.</p>
         <a class="principal" id="waPlano" target="_blank" rel="noopener" href="https://wa.me/5511973294795">Falar no WhatsApp</a>
         <a class="segundo" href="/app.html?login=1">Abrir o sistema de liquidação</a>
         <div class="links"><span id="quem"></span><a href="/mesa.html?sair=1">Sair e entrar com outra conta</a></div>
@@ -100,6 +100,7 @@ button[disabled]{opacity:.6;cursor:default}
   const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   async function abrir(sessao){
     ver('vCarrega'); $('carregaTxt').textContent='Conferindo seu acesso…';
+    try{ await sb.rpc('mesa_aplicar_pendentes'); }catch(e){} /* crédito comprado antes de criar a conta entra agora */
     const r=await sb.from('mesa_release').select('chave,arquivo').eq('id','atual').maybeSingle();
     if(r.error) return falha('Não consegui conferir seu acesso ('+(r.error.message||'erro')+').');
     if(!r.data){ $('quem').textContent='Conta: '+(sessao.user.email||''); return ver('vSemPlano'); }
