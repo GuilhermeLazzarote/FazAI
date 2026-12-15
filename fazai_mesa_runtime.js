@@ -199,7 +199,7 @@
   }
   const brl = v => 'R$ ' + (+v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const NOME = { decisoes: 'Decisões (parecer)', holerite: 'Holerite', ponto: 'Cartão de ponto' };
+  const NOME = { decisoes: 'Decisões (parecer)', holerite: 'Holerite', ponto: 'Cartão de ponto', conferencia: 'Conferência de cálculo' };
   const nomeLeitura = (tipo, modo) => NOME[tipo] + (modo === 'imagem' ? (tipo === 'ponto' ? ' escaneado ou manuscrito' : ' escaneado') : '');
   const CSS_JANELA = 'position:fixed;inset:0;z-index:99998;background:rgba(10,16,34,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:400 15px/1.5 "IBM Plex Sans",Arial,sans-serif';
   const CSS_CARTAO = 'background:#fff;color:#16213E;border-radius:12px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)';
@@ -211,7 +211,8 @@
       const f = document.createElement('div'); f.style.cssText = CSS_JANELA; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', 'Confirmar leitura');
       const esc = info.imagens ? ', ' + info.imagens + ' escaneada' + (info.imagens > 1 ? 's' : '') : '';
       const linhas = [];
-      if (cot.avulsa) linhas.push(['Caso novo (sem caso vinculado, esta leitura é cobrada sozinha)', cot.base]);
+      if (cot.conferencia) linhas.push(['Conferência ou impugnação: análise das decisões, leitura do cálculo (.PJC ou PDF) e confronto', cot.base]);
+      else if (cot.avulsa) linhas.push(['Caso novo (sem caso vinculado, esta leitura é cobrada sozinha)', cot.base]);
       else if (+cot.base > 0 && cot.repetida) linhas.push(['Nova leitura de ' + NOME[info.tipo].toLowerCase() + ' no mesmo caso: conta como novo caso', cot.base]);
       else if (+cot.base > 0) linhas.push(['Caso: uma leitura de decisões, uma de holerite e uma de cartão de ponto', cot.base]);
       else linhas.push(['Já incluída no valor do caso', 0]);
@@ -223,7 +224,7 @@
         '<tr><td style="padding:9px 0;border-top:2px solid #16213E;font-weight:700">Valor desta leitura</td><td style="padding:9px 0 9px 12px;border-top:2px solid #16213E;text-align:right;font-weight:700;white-space:nowrap">' + brl(cot.valor) + '</td></tr></table>' +
         (cot.bloqueada ? '<p style="margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#fdebe4;color:#8a2d0c;font-weight:600">Limite de crédito atingido: ' + brl(cot.conta.em_aberto) + ' em aberto, limite de ' + brl(cot.conta.limite) + '. Regularize o pagamento para voltar a ler.</p>' :
           (cot.conta && !FazAISite.admin ? '<p style="margin:12px 0 0;font-size:13px;color:#4a5572">Sua conta: ' + brl(Math.max(0, cot.conta.em_aberto)) + ' em aberto de ' + brl(cot.conta.limite) + ' de limite.</p>' : '')) +
-        '<p style="margin:12px 0 0;font-size:13px;color:#4a5572">Só a leitura concluída é cobrada: se falhar ou você parar, não entra no extrato. Fechar a página no meio da leitura conta como leitura feita. Ler de novo o mesmo tipo de documento no mesmo caso é cobrado como novo caso. Limite de ' + cot.limite + ' páginas por leitura.</p>' +
+        '<p style="margin:12px 0 0;font-size:13px;color:#4a5572">Só a leitura concluída é cobrada: se falhar ou você parar, não entra no extrato. Fechar a página no meio da leitura conta como leitura feita. ' + (cot.conferencia ? 'Os passos seguintes da conferência deste caso, nas próximas 12 horas, já estão incluídos.' : 'Ler de novo o mesmo tipo de documento no mesmo caso é cobrado como novo caso.') + ' Limite de ' + cot.limite + ' páginas por leitura.</p>' +
         (FazAISite.admin ? '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px"><input type="checkbox" data-nao> Não perguntar de novo nesta sessão (só administrador)</label>' : '') +
         '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button type="button" data-n style="' + CSS_BT + '">Cancelar</button>' + (cot.bloqueada ? '' : '<button type="button" data-s style="' + CSS_BT1 + '">' + (+cot.valor > 0 ? 'Ler por ' + brl(cot.valor) : 'Ler') + '</button>') + '</div></div>';
       const fim = v => { if (v && FazAISite.admin) { const c = f.querySelector('[data-nao]'); if (c && c.checked) { try { sessionStorage.setItem('fazai:semPergunta', '1'); } catch (e) {} } } document.removeEventListener('keydown', tecla); f.remove(); ok(v); };
@@ -243,7 +244,7 @@
       const args = { p_caso: info.caso || null, p_processo: processo || null, p_tipo: info.tipo, p_paginas: info.paginas, p_paginas_img: info.imagens || 0, p_arquivos: String(info.arquivos || '').slice(0, 300) };
       const cot = await rpc('mesa_leitura_abrir', Object.assign({ p_cotar: true }, args));
       let semPergunta = false; try { semPergunta = FazAISite.admin && sessionStorage.getItem('fazai:semPergunta') === '1'; } catch (e) {}
-      if (!semPergunta && !(await perguntar(cot, info, processo))) return null;
+      if (!semPergunta && !cot.reaproveita && !(await perguntar(cot, info, processo))) return null;
       if (info.signal && info.signal.aborted) return null;
       const r = await rpc('mesa_leitura_abrir', Object.assign({ p_cotar: false }, args));
       if (info.signal) porSinal.set(info.signal, r.id);
@@ -324,7 +325,8 @@
     };
     carregar();
   }
-  window.FazAISite = { admin: false, abrir: abrirLeitura, fechar: fecharLeitura, extrato: abrirExtrato };
+  window.FazAISite = { admin: false, abrir: abrirLeitura, fechar: fecharLeitura, extrato: abrirExtrato,
+    ligar: (signal, id) => { if (signal && id) porSinal.set(signal, id); if (id) ultimaLeitura = id; } };
   rpc('fazai_admin').then(v => { FazAISite.admin = v === true; }).catch(() => {});
   function botaoExtrato() {
     if (document.getElementById('fazaiExtrato') || !document.body) return;
